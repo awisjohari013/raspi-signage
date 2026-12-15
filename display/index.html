@@ -90,8 +90,8 @@
   }
 
   #clock {
-    font-size: 2.8rem;
-    font-weight: 900;
+    font-size: 2.3rem;
+    font-weight: 800;
     color: #fff;
     line-height: 1;
     text-shadow: 0 2px 16px rgba(0,0,0,0.9);
@@ -99,8 +99,8 @@
   }
 
   #date-display {
-    font-size: 0.85rem;
-    font-weight: 400;
+    font-size: 1.6rem;
+    font-weight: 500;
     color: rgba(255,255,255,0.75);
     text-align: right;
     margin-top: 2px;
@@ -332,10 +332,7 @@
 
 <div id="ui-layer">
   <div id="top-bar">
-    <div id="masjid-name">
-      <span>Papan Tanda Digital</span>
-      <span id="masjid-title">Surau An-Najah</span>
-    </div>
+    <div id="masjid-name"></div>
     <div id="clock-box">
       <div id="clock">00:00</div>
       <div id="date-display">—</div>
@@ -429,7 +426,16 @@ function updateClock() {
   const mo = months[now.getMonth()];
   const yr = now.getFullYear();
   const day = days[now.getDay()];
-  document.getElementById('date-display').textContent = `${day}, ${d} ${mo} ${yr}`;
+  const greg = `${day}, ${d} ${mo} ${yr}`;
+  try {
+    const hb = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {day:'numeric', month:'numeric', year:'numeric'}).formatToParts(now);
+    const gp = t => (hb.find(p => p.type === t) || {}).value;
+    const hijriMonths = ['Muharram','Safar','Rabiulawal','Rabiulakhir','Jamadilawal','Jamadilakhir','Rejab','Syaaban','Ramadan','Syawal','Zulkaedah','Zulhijjah'];
+    const hijri = `${gp('day')} ${hijriMonths[parseInt(gp('month'),10)-1]} ${gp('year')}H`;
+    document.getElementById('date-display').innerHTML = `<div>${hijri}</div><div style="margin-top:2px">${greg}</div>`;
+  } catch (e) {
+    document.getElementById('date-display').textContent = greg;
+  }
 
   // Check prayer alert
   checkPrayerAlert(hh, mm);
@@ -641,9 +647,8 @@ function animateProgress(durationMs) {
 // ── Settings apply ───────────────────────────────────────────────────
 function applySettings(s) {
   settings = s;
-  if (s.masjid_name) {
-    document.getElementById('masjid-title').textContent = s.masjid_name;
-  }
+  const _mt = document.getElementById('masjid-title');
+  if (_mt && s.masjid_name) { _mt.textContent = s.masjid_name; }
   const solatBar = document.getElementById('solat-bar');
   if (solatBar) solatBar.style.display = s.show_solat ? '' : 'none';
 }

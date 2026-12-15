@@ -1,22 +1,33 @@
 {
-  "playlist": [],
+  "playlist": [
+    {
+      "id": "1797303122392",
+      "name": "paparan.mp4",
+      "type": "video",
+      "path": "/media/videos/1797303091000_paparan.mp4",
+      "size": 4623466,
+      "duration": 29,
+      "uploaded": "2026-12-15T02:50:00.000Z",
+      "enabled": true
+    }
+  ],
   "settings": {
     "location_code": "SGR01",
     "location_name": "Selangor - Gombak, Hulu Langat, Petaling, Sepang",
     "display_duration": 10,
-    "masjid_name": "Dobi Idea Emas, Rengit",
-    "show_solat": true
+    "masjid_name": "Surau An-Najah",
+    "show_solat": false
   },
   "waktu_solat": {
-    "date": "15-Dis-2026",
+    "date": "16-Dis-2026",
     "imsak": "05:48:00",
     "subuh": "05:58:00",
-    "syuruk": "07:08:00",
-    "zohor": "13:11:00",
+    "syuruk": "07:09:00",
+    "zohor": "13:12:00",
     "asar": "16:34:00",
-    "maghrib": "19:08:00",
+    "maghrib": "19:09:00",
     "isyak": "20:23:00",
     "source": "jakim_api"
   },
-  "last_solat_update": "2026-12-15T02:32:45.067Z"
+  "last_solat_update": "2026-12-15T16:21:16.466Z"
 }

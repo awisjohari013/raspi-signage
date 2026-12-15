@@ -28,6 +28,21 @@ dan projek ini menggunakan [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.0] - 2026-12-16
+
+### Ditambah (Added)
+- Tarikh **Hijri** (kalendar Umm al-Qura) pada paparan, dengan tarikh **Masihi** di bawahnya.
+
+### Diubah (Changed)
+- Paparan kini fokus main media sahaja: bar waktu solat boleh disembunyikan penuh (`show_solat: false`), sesuai untuk papar gambar/video tanpa waktu solat.
+- Header kiri atas (nama papan tanda / masjid) dialih keluar untuk paparan lebih bersih.
+- Saiz jam dan tarikh diselaraskan supaya seragam dan kemas.
+
+### Dibaiki (Fixed)
+- `applySettings` kini null-safe terhadap elemen header yang dialih keluar — sebelum ini ia menyebabkan bar waktu solat gagal disembunyikan dan media tidak dimainkan.
+
+---
+
 ## Akan Datang (Unreleased)
 
 Idea untuk versi akan datang:
