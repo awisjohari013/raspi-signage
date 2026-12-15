@@ -188,6 +188,7 @@ Semak status: `pm2 status` · Log: `pm2 logs signage`
 ## 📖 Dokumentasi Lanjut
 
 - [API Reference](docs/API.md) — endpoint REST & WebSocket
+- [Changelog](CHANGELOG.md) — sejarah versi
 
 ---
 

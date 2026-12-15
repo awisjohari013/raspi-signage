@@ -14,8 +14,6 @@ media/audio/*.wav
 media/audio/*.mp3
 !media/audio/.gitkeep
 
-# Data runtime (instance-specific). Guna data.example.json sebagai templat
-server/data.json
 
 # Backup
 *.tar.gz

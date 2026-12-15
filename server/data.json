@@ -1,0 +1,22 @@
+{
+  "playlist": [],
+  "settings": {
+    "location_code": "SGR01",
+    "location_name": "Selangor - Gombak, Hulu Langat, Petaling, Sepang",
+    "display_duration": 10,
+    "masjid_name": "Dobi Idea Emas, Rengit",
+    "show_solat": true
+  },
+  "waktu_solat": {
+    "date": "15-Dis-2026",
+    "imsak": "05:48:00",
+    "subuh": "05:58:00",
+    "syuruk": "07:08:00",
+    "zohor": "13:11:00",
+    "asar": "16:34:00",
+    "maghrib": "19:08:00",
+    "isyak": "20:23:00",
+    "source": "jakim_api"
+  },
+  "last_solat_update": "2026-12-15T02:32:45.067Z"
+}
