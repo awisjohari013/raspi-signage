@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Uploaded media (instance-specific, boleh besar)
+media/images/*
+media/videos/*
+!media/images/.gitkeep
+!media/videos/.gitkeep
+
+# Audio azan dikekalkan sebagai contoh? Tidak — fail besar, sediakan sendiri
+media/audio/*.wav
+media/audio/*.mp3
+!media/audio/.gitkeep
+
+# Data runtime (instance-specific). Guna data.example.json sebagai templat
+server/data.json
+
+# Backup
+*.tar.gz
+*-backup-*/
+signage-system_Full.zip
+
+# Editor / OS
+*.bak
+*.bak2
+.DS_Store
+*.log
+.vscode/
+.idea/

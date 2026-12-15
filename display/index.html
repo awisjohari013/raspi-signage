@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Papan Tanda Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --emerald: #0a6e4f;
+    --emerald-light: #0d8f66;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --cream: #f5f0e8;
+    --dark: #0d1117;
+    --overlay: rgba(10,20,15,0.72);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Poppins', sans-serif;
+    cursor: none;
+  }
+
+  /* ── Media layer ─────────────────────────────── */
+  #media-layer {
+    position: absolute; inset: 0;
+    background: #000;
+  }
+
+  #media-layer video,
+  #media-layer .slide-bg {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  #media-layer .slide-bg {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  #media-layer .active { opacity: 1; }
+
+  /* ── Overlay UI ──────────────────────────────── */
+  #ui-layer {
+    position: absolute; inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    pointer-events: none;
+  }
+
+  /* ── Top bar ─────────────────────────────────── */
+  #top-bar {
+    background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 100%);
+    padding: 18px 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  #masjid-name {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+  }
+
+  #masjid-name span {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 300;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  #clock-box {
+    text-align: right;
+  }
+
+  #clock {
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.9);
+    letter-spacing: -0.02em;
+  }
+
+  #date-display {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: rgba(255,255,255,0.75);
+    text-align: right;
+    margin-top: 2px;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+  }
+
+  /* ── Bottom solat bar ────────────────────────── */
+  #solat-bar {
+    background: linear-gradient(0deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.6) 70%, transparent 100%);
+    padding: 20px 30px 24px;
+  }
+
+  #solat-label {
+    text-align: center;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    opacity: 0.9;
+  }
+
+  #solat-times {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .solat-item {
+    flex: 1;
+    max-width: 160px;
+    text-align: center;
+    padding: 10px 8px;
+    position: relative;
+    border-right: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.5s ease;
+  }
+
+  .solat-item:last-child { border-right: none; }
+
+  .solat-item.active {
+    background: rgba(201, 168, 76, 0.15);
+    border-radius: 8px;
+  }
+
+  .solat-item.active .solat-name {
+    color: var(--gold-light);
+  }
+
+  .solat-item.active .solat-time {
+    color: #fff;
+    font-size: 1.3rem;
+  }
+
+  .solat-item.next {
+    opacity: 0.85;
+  }
+
+  .solat-name {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 4px;
+  }
+
+  .solat-time {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 0.04em;
+  }
+
+  .solat-arabic {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.4);
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* ── Active prayer alert ─────────────────────── */
+  #prayer-alert {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(10,30,20,0.97) 0%, rgba(5,50,35,0.97) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+    z-index: 100;
+  }
+
+  #prayer-alert.visible { opacity: 1; pointer-events: all; }
+
+  .alert-arabic {
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 4.5rem;
+    color: var(--gold-light);
+    text-shadow: 0 0 60px rgba(201,168,76,0.5);
+    margin-bottom: 16px;
+    animation: glow 2s ease-in-out infinite;
+  }
+
+  .alert-name {
+    font-size: 3rem;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .alert-time {
+    font-size: 5rem;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .alert-sub {
+    margin-top: 16px;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ── Decorative elements ─────────────────────── */
+  .geo-border {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--emerald-light), var(--gold), transparent);
+  }
+
+  .geo-border-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--emerald-light), var(--gold), transparent);
+  }
+
+  /* ── Progress bar ────────────────────────────── */
+  #progress-bar {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--emerald-light));
+    width: 0%;
+    transition: width linear;
+    z-index: 50;
+  }
+
+  /* ── No media state ──────────────────────────── */
+  #no-media {
+    display: none;
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, #0a2419 0%, #040d08 70%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  #no-media.show { display: flex; }
+
+  #no-media .logo {
+    font-size: 5rem;
+    opacity: 0.3;
+  }
+
+  #no-media p {
+    color: rgba(255,255,255,0.3);
+    font-size: 1rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ── Reconnect overlay ───────────────────────── */
+  #reconnect-dot {
+    position: absolute;
+    top: 16px; right: 16px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #2d2;
+    opacity: 0.8;
+    transition: background 0.3s;
+  }
+
+  #reconnect-dot.offline { background: #d44; animation: blink 1s infinite; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.8; }
+    50% { opacity: 0.2; }
+  }
+
+  @keyframes glow {
+    0%, 100% { text-shadow: 0 0 40px rgba(201,168,76,0.4); }
+    50% { text-shadow: 0 0 80px rgba(201,168,76,0.9), 0 0 120px rgba(201,168,76,0.3); }
+  }
+
+  /* ── Islamic pattern overlay ─────────────────── */
+  .pattern-overlay {
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<div id="media-layer">
+  <div id="no-media" class="show">
+    <div class="logo">🕌</div>
+    <p>Menunggu Media...</p>
+    <p style="font-size:0.7rem;opacity:0.5">Tambah media melalui panel pentadbir</p>
+  </div>
+</div>
+
+<div class="pattern-overlay"></div>
+
+<div id="ui-layer">
+  <div id="top-bar">
+    <div id="masjid-name">
+      <span>Papan Tanda Digital</span>
+      <span id="masjid-title">Surau An-Najah</span>
+    </div>
+    <div id="clock-box">
+      <div id="clock">00:00</div>
+      <div id="date-display">—</div>
+    </div>
+  </div>
+
+  <div></div><!-- spacer -->
+
+  <div id="solat-bar">
+    <div id="solat-label">⬥ Waktu Solat Hari Ini ⬥</div>
+    <div id="solat-times">
+      <div class="solat-item" id="s-subuh">
+        <div class="solat-name">Subuh</div>
+        <div class="solat-time">--:--</div>
+        <span class="solat-arabic">الفجر</span>
+      </div>
+      <div class="solat-item" id="s-syuruk">
+        <div class="solat-name">Syuruk</div>
+        <div class="solat-time">--:--</div>
+        <span class="solat-arabic">الشروق</span>
+      </div>
+      <div class="solat-item" id="s-zohor">
+        <div class="solat-name">Zohor</div>
+        <div class="solat-time">--:--</div>
+        <span class="solat-arabic">الظهر</span>
+      </div>
+      <div class="solat-item" id="s-asar">
+        <div class="solat-name">Asar</div>
+        <div class="solat-time">--:--</div>
+        <span class="solat-arabic">العصر</span>
+      </div>
+      <div class="solat-item" id="s-maghrib">
+        <div class="solat-name">Maghrib</div>
+        <div class="solat-time">--:--</div>
+        <span class="solat-arabic">المغرب</span>
+      </div>
+      <div class="solat-item" id="s-isyak">
+        <div class="solat-name">Isyak</div>
+        <div class="solat-time">--:--</div>
+        <span class="solat-arabic">العشاء</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Prayer time alert overlay -->
+<div id="prayer-alert">
+  <div class="geo-border"></div>
+  <div class="alert-arabic" id="alert-arabic">حان وقت الصلاة</div>
+  <div class="alert-name" id="alert-name">AZAN</div>
+  <div class="alert-time" id="alert-time">00:00</div>
+  <div class="alert-sub">Marilah Kita Solat</div>
+  <div class="geo-border-bottom"></div>
+</div>
+
+<div id="progress-bar"></div>
+<div id="reconnect-dot" title="Server connection"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────
+let playlist = [];
+let settings = { display_duration: 10, masjid_name: 'Surau An-Najah', show_solat: true };
+let waktuSolat = {};
+let currentIdx = 0;
+let slideTimer = null;
+let mediaElements = [];
+let ws = null;
+let alertShownFor = null;
+
+const SOLAT_NAMES = {
+  subuh:   { ms: 'Subuh',   ar: 'الفجر',   id: 's-subuh' },
+  syuruk:  { ms: 'Syuruk',  ar: 'الشروق',  id: 's-syuruk' },
+  zohor:   { ms: 'Zohor',   ar: 'الظهر',   id: 's-zohor' },
+  asar:    { ms: 'Asar',    ar: 'العصر',   id: 's-asar' },
+  maghrib: { ms: 'Maghrib', ar: 'المغرب',  id: 's-maghrib' },
+  isyak:   { ms: 'Isyak',   ar: 'العشاء',  id: 's-isyak' }
+};
+
+const SOLAT_ORDER = ['imsak','subuh','syuruk','zohor','asar','maghrib','isyak'];
+
+// ── Clock ────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${hh}:${mm}`;
+
+  const days = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+  const months = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogos','Sep','Okt','Nov','Dis'];
+  const d = now.getDate();
+  const mo = months[now.getMonth()];
+  const yr = now.getFullYear();
+  const day = days[now.getDay()];
+  document.getElementById('date-display').textContent = `${day}, ${d} ${mo} ${yr}`;
+
+  // Check prayer alert
+  checkPrayerAlert(hh, mm);
+}
+
+// ── Prayer highlight & alert ─────────────────────────────────────────
+function timeToMins(t) {
+  if (!t) return -1;
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function checkPrayerAlert(hh, mm) {
+  if (!waktuSolat || !settings.show_solat) return;
+  const nowMins = parseInt(hh) * 60 + parseInt(mm);
+  const alertKey = `${hh}:${mm}`;
+
+  // Highlight current/next prayer
+  let activeSet = false;
+  document.querySelectorAll('.solat-item').forEach(el => {
+    el.classList.remove('active', 'next');
+  });
+
+  const order = ['subuh','syuruk','zohor','asar','maghrib','isyak'];
+  let passedLast = false;
+  for (let i = 0; i < order.length; i++) {
+    const k = order[i];
+    const mins = timeToMins(waktuSolat[k]);
+    if (mins < 0) continue;
+    const el = document.getElementById('s-' + k);
+    if (!el) continue;
+
+    if (nowMins === mins && !activeSet) {
+      el.classList.add('active');
+      activeSet = true;
+      // Show alert for 3 minutes
+      if (alertShownFor !== alertKey && k !== 'syuruk') {
+        showPrayerAlert(k, waktuSolat[k]);
+        alertShownFor = alertKey;
+        setTimeout(hidePrayerAlert, 3 * 60 * 1000);
+      }
+    } else if (nowMins < mins && !activeSet) {
+      el.classList.add('next');
+      activeSet = true;
+    }
+  }
+}
+
+function showPrayerAlert(key, time) {
+  const info = SOLAT_NAMES[key] || { ms: key, ar: '' };
+  document.getElementById('alert-arabic').textContent = info.ar ? `حان وقت ${info.ar}` : 'حان وقت الصلاة';
+  document.getElementById('alert-name').textContent = info.ms.toUpperCase();
+  document.getElementById('alert-time').textContent = time || '';
+  document.getElementById('prayer-alert').classList.add('visible');
+}
+
+function hidePrayerAlert() {
+  document.getElementById('prayer-alert').classList.remove('visible');
+}
+
+// ── Solat UI update ──────────────────────────────────────────────────
+function renderSolat(data) {
+  if (!data) return;
+  waktuSolat = data;
+  const fields = ['subuh','syuruk','zohor','asar','maghrib','isyak'];
+  fields.forEach(k => {
+    const el = document.getElementById('s-' + k);
+    if (el && data[k]) {
+      el.querySelector('.solat-time').textContent = data[k];
+    }
+  });
+}
+
+// ── Media playlist ───────────────────────────────────────────────────
+function buildPlaylist(items) {
+  playlist = (items || []).filter(i => i.enabled);
+  const layer = document.getElementById('media-layer');
+
+  // Remove old media elements
+  mediaElements.forEach(el => el.remove());
+  mediaElements = [];
+
+  const noMedia = document.getElementById('no-media');
+
+  if (playlist.length === 0) {
+    noMedia.classList.add('show');
+    return;
+  }
+
+  noMedia.classList.remove('show');
+
+  // Lazy load — only create div placeholders, load on demand
+  playlist.forEach((item, i) => {
+    let el;
+    if (item.type === 'video') {
+      el = document.createElement('video');
+      el.loop = false;
+      el.muted = true;
+      el.playsInline = true;
+      el.preload = 'none';
+    } else if (item.type === 'youtube') {
+      el = document.createElement('video');
+      el.loop = false;
+      el.muted = true;
+      el.playsInline = true;
+      el.preload = 'none';
+      el.dataset.youtubeUrl = item.youtube_url;
+    } else {
+      el = document.createElement('div');
+      el.className = 'slide-bg';
+    }
+    el.dataset.idx = i;
+    el.dataset.path = item.path || '';
+    el.dataset.type = item.type;
+    layer.appendChild(el);
+    mediaElements.push(el);
+  });
+
+  currentIdx = 0;
+  showSlide(0);
+}
+
+function showSlide(idx) {
+  if (mediaElements.length === 0) return;
+  clearTimeout(slideTimer);
+
+  // Hide all & unload previous to free memory
+  mediaElements.forEach((el, i) => {
+    el.classList.remove('active');
+    if (i !== idx) {
+      if (el.tagName === 'VIDEO') {
+        el.pause();
+        el.src = '';
+        el.load();
+      } else {
+        // keep bg to avoid flicker, clear after transition
+      }
+    }
+  });
+
+  const el = mediaElements[idx];
+  if (!el) return;
+
+  const item = playlist[idx];
+  if (!item) return;
+
+  // Load on demand
+  if (item.type === 'youtube') {
+    el.classList.add('active');
+    const dur = (item.duration || 60) * 1000;
+    animateProgress(dur);
+    // Get stream URL from server
+    fetch('/api/youtube/stream?url=' + encodeURIComponent(item.youtube_url))
+      .then(r => r.json())
+      .then(d => {
+        if (d.streamUrl) {
+          el.src = d.streamUrl;
+          el.play().catch(() => {});
+          el.onended = () => nextSlide();
+        } else {
+          console.log('YouTube stream failed, skipping');
+          setTimeout(nextSlide, 3000);
+        }
+      })
+      .catch(() => setTimeout(nextSlide, 3000));
+    slideTimer = setTimeout(nextSlide, dur + 5000);
+  } else if (item.type === 'video') {
+    if (!el.src || el.src === window.location.href) {
+      el.src = item.path;
+    }
+    el.classList.add('active');
+    el.currentTime = 0;
+    el.play().catch(() => {});
+    el.onended = () => nextSlide();
+    const dur = (item.duration > 0 ? item.duration : 60) * 1000;
+    animateProgress(dur);
+    slideTimer = setTimeout(nextSlide, dur + 1000);
+  } else {
+    // Load image as CSS background (avoids img tag memory issues on Pi)
+    if (!el.dataset.loaded) {
+      el.style.backgroundImage = 'url(' + item.path + ')';
+      el.dataset.loaded = '1';
+    }
+    el.classList.add('active');
+    const dur = (item.duration || settings.display_duration || 10) * 1000;
+    animateProgress(dur);
+    slideTimer = setTimeout(nextSlide, dur);
+  }
+}
+
+function nextSlide() {
+  if (mediaElements.length === 0) return;
+  currentIdx = (currentIdx + 1) % mediaElements.length;
+  showSlide(currentIdx);
+}
+
+function animateProgress(durationMs) {
+  const bar = document.getElementById('progress-bar');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      bar.style.transition = `width ${durationMs}ms linear`;
+      bar.style.width = '100%';
+    });
+  });
+}
+
+// ── Settings apply ───────────────────────────────────────────────────
+function applySettings(s) {
+  settings = s;
+  if (s.masjid_name) {
+    document.getElementById('masjid-title').textContent = s.masjid_name;
+  }
+  const solatBar = document.getElementById('solat-bar');
+  if (solatBar) solatBar.style.display = s.show_solat ? '' : 'none';
+}
+
+// ── WebSocket connection ─────────────────────────────────────────────
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  ws.onopen = () => {
+    document.getElementById('reconnect-dot').classList.remove('offline');
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'full_update') {
+      applySettings(msg.data.settings || {});
+      renderSolat(msg.data.waktu_solat);
+      buildPlaylist(msg.data.playlist);
+    } else if (msg.type === 'playlist_update') {
+      buildPlaylist(msg.playlist);
+    } else if (msg.type === 'solat_update') {
+      renderSolat(msg.waktu_solat);
+    } else if (msg.type === 'settings_update') {
+      applySettings(msg.settings);
+    } else if (msg.type === 'force_refresh') {
+      location.reload();
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('reconnect-dot').classList.add('offline');
+    setTimeout(connectWS, 3000);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+// ── Fallback polling (if WS unavailable) ────────────────────────────
+async function pollData() {
+  try {
+    const r = await fetch('/api/display');
+    const d = await r.json();
+    applySettings(d.settings || {});
+    renderSolat(d.waktu_solat);
+    buildPlaylist(d.playlist);
+  } catch (e) {}
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────
+setInterval(updateClock, 1000);
+updateClock();
+
+// Initial data load
+pollData();
+
+// Connect WS
+connectWS();
+
+// Daily solat refresh at midnight
+setInterval(() => {
+  const now = new Date();
+  if (now.getHours() === 0 && now.getMinutes() === 1) pollData();
+}, 60000);
+</script>
+</body>
+</html>
+<audio id="azan-audio" preload="auto"></audio>
+<script>
+// Override checkPrayerAlert untuk tambah azan
+const _origCheck = checkPrayerAlert;
+let azanPlayedFor = null;
+
+function playAzan(waktu) {
+  fetch('/api/azan/play', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ waktu })
+  }).then(r => r.json())
+    .then(d => console.log('Azan triggered:', waktu))
+    .catch(e => console.log('Azan API error:', e));
+}
+
+// Patch checkPrayerAlert to also play azan
+const _origCheckPrayer = checkPrayerAlert;
+checkPrayerAlert = function(hh, mm) {
+  _origCheckPrayer(hh, mm);
+  
+  if (!waktuSolat) return;
+  const alertKey = hh + ':' + mm;
+  if (azanPlayedFor === alertKey) return;
+
+  const prayerKeys = ['subuh', 'zohor', 'asar', 'maghrib', 'isyak'];
+  for (const k of prayerKeys) {
+    if (!waktuSolat[k]) continue;
+    const [ph, pm] = waktuSolat[k].split(':').map(Number);
+    if (parseInt(hh) === ph && parseInt(mm) === pm) {
+      azanPlayedFor = alertKey;
+      playAzan(k);
+      break;
+    }
+  }
+};
+</script>

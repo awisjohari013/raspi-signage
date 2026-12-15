@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Papan Tanda Digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1117;
+    --surface: #161b22;
+    --surface2: #1e2530;
+    --border: #30363d;
+    --green: #238636;
+    --green-light: #2ea043;
+    --gold: #c9a84c;
+    --gold-dim: #7a6130;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --red: #da3633;
+    --blue: #1f6feb;
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── Layout ───────────────────────────────── */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+  }
+
+  .sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+
+  .logo-text {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1.2;
+  }
+
+  .logo-sub {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  nav { padding: 12px 0; flex: 1; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    color: var(--text-dim);
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { color: var(--text); border-left-color: var(--gold); background: rgba(201,168,76,0.08); }
+  .nav-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green-light);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .main {
+    margin-left: 240px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar h1 { font-size: 1rem; font-weight: 600; }
+
+  .content { padding: 28px; max-width: 1100px; }
+
+  /* ── Tab panels ───────────────────────────── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Cards ────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-header h2 { font-size: 0.9rem; font-weight: 600; }
+  .card-body { padding: 20px; }
+
+  /* ── Buttons ──────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+
+  .btn:hover { background: var(--surface); border-color: var(--text-dim); }
+  .btn.primary { background: var(--green); border-color: var(--green-light); color: #fff; }
+  .btn.primary:hover { background: var(--green-light); }
+  .btn.gold { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+  .btn.gold:hover { background: var(--gold); color: #000; }
+  .btn.danger { background: rgba(218,54,51,0.15); border-color: var(--red); color: var(--red); }
+  .btn.danger:hover { background: var(--red); color: #fff; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Forms ────────────────────────────────── */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--text-dim); margin-bottom: 6px; }
+
+  .form-control {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.875rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .form-control:focus { border-color: var(--gold-dim); }
+  select.form-control option { background: var(--surface2); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ── Upload zone ──────────────────────────── */
+  #drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+  }
+
+  #drop-zone:hover, #drop-zone.drag-over {
+    border-color: var(--gold-dim);
+    background: rgba(201,168,76,0.05);
+  }
+
+  #drop-zone .icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5; }
+  #drop-zone p { color: var(--text-dim); font-size: 0.875rem; }
+  #drop-zone strong { color: var(--gold); }
+
+  /* ── Playlist table ───────────────────────── */
+  .playlist-table { width: 100%; border-collapse: collapse; }
+
+  .playlist-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .playlist-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    vertical-align: middle;
+    font-size: 0.875rem;
+  }
+
+  .playlist-table tr:last-child td { border-bottom: none; }
+  .playlist-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .media-thumb {
+    width: 60px; height: 38px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+  }
+
+  .type-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .type-badge.video { background: rgba(31,111,235,0.2); color: #58a6ff; }
+  .type-badge.image { background: rgba(35,134,54,0.2); color: #3fb950; }
+  .type-badge.youtube { background: rgba(255,0,0,0.2); color: #ff4444; }
+
+  .toggle {
+    appearance: none;
+    width: 32px; height: 18px;
+    background: var(--border);
+    border-radius: 99px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s;
+  }
+
+  .toggle:checked { background: var(--green-light); }
+  .toggle:checked::after { left: 16px; }
+
+  /* ── Solat display ────────────────────────── */
+  .solat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .solat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+
+  .solat-card.active { border-color: var(--gold); }
+  .solat-name { font-size: 0.75rem; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .solat-ar { font-size: 1rem; color: var(--text-dim); margin: 4px 0; }
+  .solat-time-val { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+  .solat-card.active .solat-time-val { color: var(--gold); }
+
+  /* ── Progress upload ──────────────────────── */
+  .upload-progress {
+    margin-top: 12px;
+    background: var(--border);
+    border-radius: 99px;
+    height: 4px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .upload-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--green-light));
+    width: 0%;
+    transition: width 0.2s;
+  }
+
+  /* ── Toast ────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 20px; right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 0.875rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    max-width: 320px;
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--green-light); }
+  #toast.error { border-color: var(--red); }
+
+  /* ── Stats bar ────────────────────────────── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .stat-card .val { font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+  .stat-card .lbl { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+
+  /* ── Drag handle ──────────────────────────── */
+  .drag-handle { cursor: grab; color: var(--text-dim); padding: 4px; }
+  .drag-handle:active { cursor: grabbing; }
+
+  input[type=number] { -moz-appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .form-row { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .solat-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <span class="logo-icon">🕌</span>
+      <div>
+        <div class="logo-text">Signage Admin</div>
+        <div class="logo-sub">Panel Pentadbiran</div>
+      </div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="showPanel('dashboard')">
+      <span class="icon">📊</span> Papan Pemuka
+    </div>
+    <div class="nav-item" onclick="showPanel('media')">
+      <span class="icon">🎬</span> Media & Playlist
+    </div>
+    <div class="nav-item" onclick="showPanel('solat')">
+      <span class="icon">🌙</span> Waktu Solat
+    </div>
+    <div class="nav-item" onclick="showPanel('settings')">
+      <span class="icon">⚙️</span> Tetapan
+    </div>
+    <div class="nav-item" onclick="window.open('/display','_blank')">
+      <span class="icon">🖥️</span> Pratonton Display
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="status-dot" id="ws-dot"></span>
+    <span id="ws-status" style="font-size:0.75rem;color:var(--text-dim)">Menyambung...</span>
+  </div>
+</aside>
+
+<!-- Main content -->
+<main class="main">
+  <div class="topbar">
+    <h1 id="page-title">Papan Pemuka</h1>
+    <div style="display:flex;gap:8px;">
+      <button class="btn gold" onclick="refreshDisplay()">⟳ Refresh Display</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="val" id="stat-media">0</div>
+          <div class="lbl">Media dalam Playlist</div>
+        </div>
+        <div class="stat-card">
+          <div class="val" id="stat-enabled">0</div>
+          <div class="lbl">Aktif Ditayang</div>
+        </div>
+        <div class="stat-card">
+          <div class="val" id="stat-solat">—</div>
+          <div class="lbl">Waktu Solat Seterusnya</div>
+        </div>
+        <div class="stat-card">
+          <div class="val" id="stat-last-update" style="font-size:0.9rem">—</div>
+          <div class="lbl">Kemaskini Solat Terakhir</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Status Sistem</h2>
+        </div>
+        <div class="card-body">
+          <p style="color:var(--text-dim);font-size:0.875rem;line-height:1.7">
+            ✅ Server berjalan normal<br>
+            <span id="dash-masjid-info">📍 Lokasi: —</span><br>
+            <span id="dash-zone-info">🗺️ Zon JAKIM: —</span><br>
+            🕐 Waktu solat dikemaskini automatik setiap tengah malam
+          </p>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="showPanel('media')">+ Tambah Media</button>
+            <button class="btn gold" onclick="refreshSolat()">🔄 Kemaskini Waktu Solat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDIA -->
+    <div class="panel" id="panel-media">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <h2>Muat Naik Media</h2>
+          <span style="font-size:0.75rem;color:var(--text-dim)">MP4, JPG, PNG, WEBP — Maks 500MB</span>
+        </div>
+        <div class="card-body">
+          <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div class="icon">📁</div>
+            <p><strong>Klik untuk pilih fail</strong> atau seret & lepas di sini</p>
+            <p style="margin-top:6px;font-size:0.75rem">Video (MP4) atau Imej (JPG, PNG)</p>
+          </div>
+          <input type="file" id="file-input" style="display:none" accept="video/mp4,image/*" multiple>
+          <div class="upload-progress" id="upload-progress">
+            <div class="upload-progress-bar" id="upload-bar"></div>
+          </div>
+          <div id="upload-status" style="margin-top:8px;font-size:0.8rem;color:var(--text-dim)"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <h2>▶ Tambah YouTube</h2>
+          <span id="ytdlp-status" style="font-size:0.75rem;color:var(--text-dim)">Memeriksa...</span>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <label style="display:block;font-size:0.8rem;font-weight:500;color:var(--text-dim);margin-bottom:6px;">URL YouTube</label>
+              <input type="text" id="yt-url" class="form-control" placeholder="https://www.youtube.com/watch?v=...">
+            </div>
+            <div style="width:100px;">
+              <label style="display:block;font-size:0.8rem;font-weight:500;color:var(--text-dim);margin-bottom:6px;">Tempoh (s)</label>
+              <input type="number" id="yt-duration" class="form-control" value="60" min="10" max="600">
+            </div>
+            <button class="btn primary" onclick="addYoutube()" id="yt-btn">+ Tambah</button>
+          </div>
+          <p style="margin-top:10px;font-size:0.75rem;color:var(--text-dim)">
+            💡 Masukkan URL YouTube penuh. Video akan distream pada 720p. Pastikan internet stabil.
+          </p>
+          <div id="yt-status" style="margin-top:8px;font-size:0.8rem;color:var(--gold);display:none;">⏳ Sedang memproses...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Playlist</h2>
+          <span style="font-size:0.75rem;color:var(--text-dim)">Seret untuk ubah susunan</span>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <table class="playlist-table">
+            <thead>
+              <tr>
+                <th style="width:30px"></th>
+                <th>Nama Fail</th>
+                <th>Jenis</th>
+                <th>Tempoh (s)</th>
+                <th>Aktif</th>
+                <th style="width:80px">Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="playlist-body">
+              <tr>
+                <td colspan="6" style="text-align:center;color:var(--text-dim);padding:32px">
+                  Tiada media. Muat naik video atau imej untuk mula.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOLAT -->
+    <div class="panel" id="panel-solat">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <h2>Waktu Solat Hari Ini</h2>
+          <button class="btn gold" onclick="refreshSolat()" id="refresh-btn">🔄 Ambil Dari JAKIM</button>
+        </div>
+        <div class="card-body">
+          <div class="solat-grid" id="solat-grid">
+            <!-- filled by JS -->
+          </div>
+          <p style="margin-top:16px;font-size:0.75rem;color:var(--text-dim)" id="solat-source">
+            Sumber: — | Kemaskini: —
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2>Zon Waktu Solat</h2></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Zon JAKIM</label>
+            <select class="form-control" id="zone-select" onchange="changeZone(this.value)">
+              <option value="">Memuat...</option>
+            </select>
+          </div>
+          <p style="font-size:0.75rem;color:var(--text-dim)">
+            Waktu solat diambil secara automatik dari e-solat.gov.my (JAKIM) setiap hari.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="panel" id="panel-settings">
+      <div class="card">
+        <div class="card-header"><h2>Tetapan Papan Tanda</h2></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Nama Surau / Masjid</label>
+            <input type="text" class="form-control" id="set-masjid" placeholder="cth: Surau An-Najah">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tempoh Tayangan Imej (saat)</label>
+              <input type="number" class="form-control" id="set-duration" min="3" max="300" value="10">
+            </div>
+            <div class="form-group">
+              <label>Papar Waktu Solat</label>
+              <select class="form-control" id="set-show-solat">
+                <option value="true">Ya — Paparkan di skrin</option>
+                <option value="false">Tidak — Sembunyikan</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>🔊 Azan Automatik</label>
+              <select class="form-control" id="set-azan">
+                <option value="true">Ya — Bunyi azan bila masuk waktu</option>
+                <option value="false">Tidak — Senyap</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>🕌 Azan Subuh Berbeza</label>
+              <select class="form-control" id="set-azan-subuh">
+                <option value="true">Ya — Guna azan Subuh khusus</option>
+                <option value="false">Tidak — Guna azan biasa</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn primary" onclick="saveSettings()">💾 Simpan Tetapan</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <div class="card-header"><h2>Arahan Pemasangan Raspberry Pi</h2></div>
+        <div class="card-body">
+          <pre style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:16px;font-size:0.78rem;color:var(--text-dim);overflow-x:auto;line-height:1.8"># 1. Pasang Node.js
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# 2. Clone/copy projek
+git clone https://github.com/yourrepo/signage.git
+cd signage && npm install
+
+# 3. Mulakan server automatik (PM2)
+sudo npm install -g pm2
+pm2 start npm --name "signage" -- start
+pm2 startup && pm2 save
+
+# 4. Buka Chromium dalam mod kiosk (tambah dalam autostart)
+chromium-browser --kiosk --noerrdialogs \
+  --disable-infobars http://localhost:3000/display
+
+# 5. Akses admin dari mana-mana peranti dalam rangkaian
+# http://&lt;IP_RASPBERRY_PI&gt;:3000/admin</pre>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let appData = { playlist: [], settings: {}, waktu_solat: {}, last_solat_update: null };
+let ws = null;
+
+// ── Nav ──────────────────────────────────────────────────────────────
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.toLowerCase().includes(
+      name === 'dashboard' ? 'pemuka' :
+      name === 'media' ? 'media' :
+      name === 'solat' ? 'solat' :
+      name === 'settings' ? 'tetapan' : name
+    )) n.classList.add('active');
+  });
+  const titles = { dashboard: 'Papan Pemuka', media: 'Media & Playlist', solat: 'Waktu Solat', settings: 'Tetapan' };
+  document.getElementById('page-title').textContent = titles[name] || name;
+}
+
+// ── Toast ────────────────────────────────────────────────────────────
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Render playlist ──────────────────────────────────────────────────
+function renderPlaylist(playlist) {
+  const tbody = document.getElementById('playlist-body');
+  if (!playlist || playlist.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:32px">Tiada media. Muat naik video atau imej untuk mula.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = playlist.map((item, i) => `
+    <tr data-id="${item.id}">
+      <td><span class="drag-handle" title="Seret untuk susun">⠿</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${item.type === 'image' ? `<img src="${item.path}" class="media-thumb" onerror="this.style.display='none'">` : item.type === 'youtube' ? `<div class="media-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:#1a0000;">▶️</div>` : `<div class="media-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;">🎬</div>`}
+          <span style="font-size:0.85rem;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${item.name}">${item.name}</span>
+        </div>
+      </td>
+      <td><span class="type-badge ${item.type}">${item.type === 'video' ? 'Video' : item.type === 'youtube' ? 'YouTube' : 'Imej'}</span></td>
+      <td>
+        ${item.type === 'image'
+          ? `<input type="number" value="${item.duration || 10}" min="3" max="300" style="width:70px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:4px 8px;color:var(--text);font-family:inherit;font-size:0.85rem" onchange="updateDuration('${item.id}', this.value)">`
+          : `<span style="color:var(--text-dim);font-size:0.8rem">Auto (video)</span>`}
+      </td>
+      <td>
+        <input type="checkbox" class="toggle" ${item.enabled ? 'checked' : ''} onchange="toggleItem('${item.id}', this.checked)">
+      </td>
+      <td>
+        <button class="btn danger" style="padding:4px 8px;font-size:0.75rem" onclick="deleteItem('${item.id}')">🗑</button>
+      </td>
+    </tr>
+  `).join('');
+
+  initDragSort();
+}
+
+// ── Solat render ─────────────────────────────────────────────────────
+function renderSolat(data, lastUpdate) {
+  const FIELDS = [
+    { key: 'imsak', ms: 'Imsak', ar: 'الإمساك' },
+    { key: 'subuh', ms: 'Subuh', ar: 'الفجر' },
+    { key: 'syuruk', ms: 'Syuruk', ar: 'الشروق' },
+    { key: 'zohor', ms: 'Zohor', ar: 'الظهر' },
+    { key: 'asar', ms: 'Asar', ar: 'العصر' },
+    { key: 'maghrib', ms: 'Maghrib', ar: 'المغرب' },
+    { key: 'isyak', ms: 'Isyak', ar: 'العشاء' }
+  ];
+
+  const now = new Date();
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+
+  const grid = document.getElementById('solat-grid');
+  grid.innerHTML = FIELDS.map(f => {
+    const t = data && data[f.key];
+    let active = false;
+    if (t) {
+      const [h, m] = t.split(':').map(Number);
+      const tMins = h * 60 + m;
+      active = Math.abs(tMins - nowMins) < 30;
+    }
+    return `
+      <div class="solat-card ${active ? 'active' : ''}">
+        <div class="solat-name">${f.ms}</div>
+        <div class="solat-ar">${f.ar}</div>
+        <div class="solat-time-val">${t || '--:--'}</div>
+      </div>
+    `;
+  }).join('');
+
+  if (data && lastUpdate) {
+    const d = new Date(lastUpdate);
+    document.getElementById('solat-source').textContent =
+      `Sumber: ${data.source || 'JAKIM'} | Kemaskini: ${d.toLocaleString('ms-MY')}`;
+  }
+
+  // Next solat for dashboard
+  const order = ['subuh', 'syuruk', 'zohor', 'asar', 'maghrib', 'isyak'];
+  let next = '—';
+  for (const k of order) {
+    if (!data || !data[k]) continue;
+    const [h, m] = data[k].split(':').map(Number);
+    if (h * 60 + m > nowMins) { next = `${k.charAt(0).toUpperCase() + k.slice(1)} ${data[k]}`; break; }
+  }
+  document.getElementById('stat-solat').textContent = next;
+}
+
+// ── Settings render ──────────────────────────────────────────────────
+function renderSettings(s) {
+  if (s.masjid_name) document.getElementById('set-masjid').value = s.masjid_name;
+  if (s.display_duration) document.getElementById('set-duration').value = s.display_duration;
+  if (typeof s.show_solat !== 'undefined')
+    document.getElementById('set-show-solat').value = String(s.show_solat);
+  if (typeof s.azan_enabled !== 'undefined')
+    document.getElementById('set-azan').value = String(s.azan_enabled !== false);
+  if (typeof s.azan_subuh_different !== 'undefined')
+    document.getElementById('set-azan-subuh').value = String(s.azan_subuh_different !== false);
+
+  document.getElementById('dash-masjid-info').textContent = `📍 ${s.masjid_name || '—'}`;
+  document.getElementById('dash-zone-info').textContent = `🗺️ Zon JAKIM: ${s.location_code || '—'} — ${s.location_name || ''}`;
+}
+
+// ── Full data render ─────────────────────────────────────────────────
+function applyData(data) {
+  appData = data;
+  renderPlaylist(data.playlist);
+  renderSolat(data.waktu_solat, data.last_solat_update);
+  renderSettings(data.settings || {});
+
+  const total = (data.playlist || []).length;
+  const enabled = (data.playlist || []).filter(i => i.enabled).length;
+  document.getElementById('stat-media').textContent = total;
+  document.getElementById('stat-enabled').textContent = enabled;
+
+  if (data.last_solat_update) {
+    const d = new Date(data.last_solat_update);
+    document.getElementById('stat-last-update').textContent = d.toLocaleDateString('ms-MY');
+  }
+}
+
+// ── API calls ────────────────────────────────────────────────────────
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+async function saveSettings() {
+  const settings = {
+    masjid_name: document.getElementById('set-masjid').value,
+    display_duration: parseInt(document.getElementById('set-duration').value),
+    show_solat: document.getElementById('set-show-solat').value === 'true',
+    azan_enabled: document.getElementById('set-azan').value === 'true',
+    azan_subuh_different: document.getElementById('set-azan-subuh').value === 'true'
+  };
+  await api('/api/settings', 'POST', settings);
+  toast('Tetapan berjaya disimpan ✓');
+  loadData();
+}
+
+async function toggleItem(id, enabled) {
+  await api(`/api/playlist/${id}`, 'PUT', { enabled });
+  loadData();
+}
+
+async function updateDuration(id, duration) {
+  await api(`/api/playlist/${id}`, 'PUT', { duration: parseInt(duration) });
+}
+
+async function deleteItem(id) {
+  if (!confirm('Padam media ini?')) return;
+  await api(`/api/playlist/${id}`, 'DELETE');
+  toast('Media dipadam ✓');
+  loadData();
+}
+
+async function refreshSolat() {
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Mengambil...';
+  try {
+    const r = await api('/api/solat/refresh', 'POST');
+    if (r.success) {
+      renderSolat(r.waktu_solat, new Date().toISOString());
+      toast('Waktu solat berjaya dikemaskini ✓');
+    } else {
+      toast('Gagal mendapatkan waktu solat', 'error');
+    }
+  } catch (e) {
+    toast('Ralat: ' + e.message, 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '🔄 Ambil Dari JAKIM';
+}
+
+async function refreshDisplay() {
+  await api('/api/display/refresh', 'POST');
+  toast('Display dikemaskini ✓');
+}
+
+async function changeZone(code) {
+  const zones = await api('/api/solat/zones');
+  const zone = zones.find(z => z.code === code);
+  if (zone) {
+    await api('/api/settings', 'POST', { location_code: code, location_name: zone.name });
+    toast(`Zon ditukar ke ${zone.name}`);
+    await refreshSolat();
+    loadData();
+  }
+}
+
+async function loadData() {
+  const data = await api('/api/display');
+  applyData(data);
+}
+
+async function loadZones() {
+  const zones = await api('/api/solat/zones');
+  const sel = document.getElementById('zone-select');
+  sel.innerHTML = zones.map(z =>
+    `<option value="${z.code}" ${z.code === (appData.settings.location_code || 'WLY01') ? 'selected' : ''}>${z.code} — ${z.name}</option>`
+  ).join('');
+}
+
+// ── File upload ──────────────────────────────────────────────────────
+function setupUpload() {
+  const dz = document.getElementById('drop-zone');
+  const fi = document.getElementById('file-input');
+
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('drag-over');
+    uploadFiles(e.dataTransfer.files);
+  });
+
+  fi.addEventListener('change', () => uploadFiles(fi.files));
+}
+
+async function uploadFiles(files) {
+  const progress = document.getElementById('upload-progress');
+  const bar = document.getElementById('upload-bar');
+  const status = document.getElementById('upload-status');
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    status.textContent = `Memuat naik: ${file.name}`;
+    progress.style.display = 'block';
+    bar.style.width = '0%';
+
+    const fd = new FormData();
+    fd.append('file', file);
+
+    await new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 100) + '%';
+      };
+      xhr.onload = () => {
+        bar.style.width = '100%';
+        resolve();
+      };
+      xhr.onerror = () => { toast('Muat naik gagal', 'error'); resolve(); };
+      xhr.open('POST', '/api/upload');
+      xhr.send(fd);
+    });
+
+    toast(`${file.name} berjaya dimuat naik ✓`);
+  }
+
+  progress.style.display = 'none';
+  status.textContent = '';
+  document.getElementById('file-input').value = '';
+  loadData();
+}
+
+// ── Drag sort ────────────────────────────────────────────────────────
+function initDragSort() {
+  const tbody = document.getElementById('playlist-body');
+  let dragRow = null;
+
+  tbody.querySelectorAll('tr[data-id]').forEach(row => {
+    row.setAttribute('draggable', 'true');
+    row.addEventListener('dragstart', () => { dragRow = row; row.style.opacity = '0.4'; });
+    row.addEventListener('dragend', () => { row.style.opacity = '1'; saveOrder(); });
+    row.addEventListener('dragover', e => {
+      e.preventDefault();
+      const bounding = row.getBoundingClientRect();
+      const offset = e.clientY - bounding.top;
+      if (offset > bounding.height / 2) row.after(dragRow);
+      else row.before(dragRow);
+    });
+  });
+}
+
+async function saveOrder() {
+  const order = Array.from(document.querySelectorAll('#playlist-body tr[data-id]')).map(r => r.dataset.id);
+  await api('/api/playlist/reorder', 'POST', { order });
+}
+
+// ── WebSocket ────────────────────────────────────────────────────────
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => {
+    document.getElementById('ws-dot').style.background = 'var(--green-light)';
+    document.getElementById('ws-status').textContent = 'Disambungkan';
+  };
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (['full_update','playlist_update','solat_update','settings_update'].includes(msg.type)) loadData();
+  };
+  ws.onclose = () => {
+    document.getElementById('ws-dot').style.background = 'var(--red)';
+    document.getElementById('ws-status').textContent = 'Terputus – Cuba semula...';
+    setTimeout(connectWS, 3000);
+  };
+}
+
+// ── Init ─────────────────────────────────────────────────────────────
+loadData();
+loadZones();
+setupUpload();
+connectWS();
+checkYtdlp();
+
+// ── YouTube ──────────────────────────────────────────────────────────
+async function checkYtdlp() {
+  try {
+    const r = await api('/api/youtube/status');
+    const el = document.getElementById('ytdlp-status');
+    if (r.available) {
+      el.textContent = '✅ yt-dlp tersedia';
+      el.style.color = 'var(--green-light)';
+    } else {
+      el.textContent = '⚠️ yt-dlp belum dipasang';
+      el.style.color = 'var(--red)';
+    }
+  } catch(e) {}
+}
+
+async function addYoutube() {
+  const url = document.getElementById('yt-url').value.trim();
+  const duration = parseInt(document.getElementById('yt-duration').value) || 60;
+  if (!url) return toast('Masukkan URL YouTube', 'error');
+  if (!url.includes('youtube.com') && !url.includes('youtu.be')) return toast('URL tidak sah', 'error');
+
+  const btn = document.getElementById('yt-btn');
+  const status = document.getElementById('yt-status');
+  btn.disabled = true;
+  status.style.display = 'block';
+  status.textContent = '⏳ Sedang mengambil maklumat video...';
+
+  try {
+    await api('/api/youtube/add', 'POST', { url, duration });
+    document.getElementById('yt-url').value = '';
+    status.textContent = '✅ YouTube ditambah! Sedang memproses...';
+    toast('YouTube berjaya ditambah ke playlist ✓');
+    setTimeout(() => { status.style.display = 'none'; loadData(); }, 3000);
+  } catch(e) {
+    status.textContent = '❌ Gagal: ' + e.message;
+    toast('Gagal tambah YouTube', 'error');
+  }
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
